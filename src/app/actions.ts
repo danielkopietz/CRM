@@ -163,6 +163,49 @@ export async function updateDeal(id: string, returnPath: string, formData: FormD
   redirect(dealReturnPath(returnPath, id));
 }
 
+const imageTypes = new Map([
+  ["image/png", [0x89, 0x50, 0x4e, 0x47]],
+  ["image/jpeg", [0xff, 0xd8, 0xff]],
+  ["image/gif", [0x47, 0x49, 0x46, 0x38]],
+  ["image/webp", [0x52, 0x49, 0x46, 0x46]],
+]);
+
+export async function uploadDealImages(dealId: string, field: string, formData: FormData) {
+  await requireUser();
+  if (field !== "naechsterSchritt" && field !== "notizenKurz") throw new Error("Ungültiges Feld.");
+  const files = formData.getAll("images").filter((item): item is File => item instanceof File && item.size > 0);
+  if (!files.length || files.length > 5 || files.some((file) => file.size > 5 * 1024 * 1024) ||
+    files.reduce((total, file) => total + file.size, 0) > 7 * 1024 * 1024) {
+    throw new Error("Bitte höchstens 5 Bilder mit insgesamt 7 MB hochladen (maximal 5 MB je Bild).");
+  }
+  const deal = await prisma.deal.findUnique({ where: { id: dealId }, select: { id: true } });
+  if (!deal) throw new Error("Deal nicht gefunden.");
+
+  const images = await Promise.all(files.map(async (file) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const signature = imageTypes.get(file.type);
+    if (!signature || !signature.every((byte, index) => bytes[index] === byte) ||
+      (file.type === "image/webp" && String.fromCharCode(...bytes.slice(8, 12)) !== "WEBP")) {
+      throw new Error("Nur PNG-, JPEG-, GIF- oder WebP-Bilder sind erlaubt.");
+    }
+    return { dealId, field, name: file.name.slice(0, 200), mimeType: file.type, data: bytes };
+  }));
+  await prisma.$transaction([
+    prisma.deal.update({ where: { id: dealId }, data: {
+      naechsterSchritt: optionalText(formData, "naechsterSchritt"),
+      notizenKurz: optionalText(formData, "notizenKurz"),
+    } }),
+    prisma.dealImage.createMany({ data: images }),
+  ]);
+  revalidatePath("/");
+}
+
+export async function deleteDealImage(imageId: string) {
+  await requireUser();
+  await prisma.dealImage.delete({ where: { id: imageId } });
+  revalidatePath("/");
+}
+
 function dealReturnPath(returnPath: string, dealId: string) {
   const search = new URLSearchParams({ tab: "deals" });
 

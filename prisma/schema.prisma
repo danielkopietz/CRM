@@ -126,6 +126,7 @@ model Deal {
   notes                  DealNote[]
   changes                DealChange[]
   reminders              DealReminder[]
+  images                 DealImage[]
 
   @@index([kunde])
   @@index([status])
@@ -133,6 +134,19 @@ model Deal {
   @@index([bearbeitenBis])
   @@index([priority])
   @@index([wartetAuf])
+}
+
+model DealImage {
+  id        String   @id @default(cuid())
+  dealId    String
+  field     String
+  name      String
+  mimeType  String
+  data      Bytes
+  createdAt DateTime @default(now())
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, field])
 }
 
 model DealNote {

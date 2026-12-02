@@ -31,7 +31,10 @@ import {
   deleteDeal,
   setPoCompleted,
   updateDeal,
+  uploadDealImages,
+  deleteDealImage,
 } from "@/app/actions";
+import { DealImageField, type DealImageSummary } from "@/app/deal-image-field";
 import {
   DealReminderPopup,
   PoReminderPopup,
@@ -62,6 +65,7 @@ type DealWithRelations = Deal & {
   notes: DealNote[];
   changes: DealChange[];
   reminders: DealReminder[];
+  images: DealImageSummary[];
 };
 
 type Search = {
@@ -94,6 +98,7 @@ async function loadDeals(): Promise<DealWithRelations[]> {
     return await prisma.deal.findMany({
       include: {
         notes: { orderBy: { createdAt: "desc" }, take: 4 },
+        images: { select: { id: true, field: true, name: true }, orderBy: { createdAt: "asc" } },
         changes: { orderBy: { createdAt: "desc" }, take: 6 },
         reminders: {
           where: {
@@ -702,7 +707,7 @@ function DealForm({
 }: {
   action: (formData: FormData) => void | Promise<void>;
   submitLabel: string;
-  deal?: Deal;
+  deal?: DealWithRelations;
 }) {
   return (
     <DealFormShell action={action} defaultCustomer={deal?.kunde}>
@@ -807,8 +812,16 @@ function DealForm({
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Textarea name="naechsterSchritt" label="Nächster Schritt" defaultValue={deal?.naechsterSchritt} />
-        <Textarea name="notizenKurz" label="Aktueller Status / allgemeine Notizen" defaultValue={deal?.notizenKurz} />
+        <div className="grid content-start gap-2">
+          <Textarea name="naechsterSchritt" label="Nächster Schritt" defaultValue={deal?.naechsterSchritt} />
+          {deal && <DealImageField images={deal.images.filter((image) => image.field === "naechsterSchritt")}
+            uploadAction={uploadDealImages.bind(null, deal.id, "naechsterSchritt")} deleteAction={deleteDealImage} />}
+        </div>
+        <div className="grid content-start gap-2">
+          <Textarea name="notizenKurz" label="Aktueller Status / allgemeine Notizen" defaultValue={deal?.notizenKurz} />
+          {deal && <DealImageField images={deal.images.filter((image) => image.field === "notizenKurz")}
+            uploadAction={uploadDealImages.bind(null, deal.id, "notizenKurz")} deleteAction={deleteDealImage} />}
+        </div>
       </div>
 
       <div className={clsx("grid gap-3", deal && "sm:grid-cols-2")}>
