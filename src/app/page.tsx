@@ -813,14 +813,16 @@ function DealForm({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="grid content-start gap-2">
-          <Textarea name="naechsterSchritt" label="Nächster Schritt" defaultValue={deal?.naechsterSchritt} />
-          {deal && <DealImageField images={deal.images.filter((image) => image.field === "naechsterSchritt")}
-            uploadAction={uploadDealImages.bind(null, deal.id, "naechsterSchritt")} deleteAction={deleteDealImage} />}
+          {deal ? <DealImageField images={deal.images.filter((image) => image.field === "naechsterSchritt")}
+            uploadAction={uploadDealImages.bind(null, deal.id, "naechsterSchritt")} deleteAction={deleteDealImage}>
+            <Textarea name="naechsterSchritt" label="Nächster Schritt" defaultValue={deal.naechsterSchritt} />
+          </DealImageField> : <Textarea name="naechsterSchritt" label="Nächster Schritt" />}
         </div>
         <div className="grid content-start gap-2">
-          <Textarea name="notizenKurz" label="Aktueller Status / allgemeine Notizen" defaultValue={deal?.notizenKurz} />
-          {deal && <DealImageField images={deal.images.filter((image) => image.field === "notizenKurz")}
-            uploadAction={uploadDealImages.bind(null, deal.id, "notizenKurz")} deleteAction={deleteDealImage} />}
+          {deal ? <DealImageField images={deal.images.filter((image) => image.field === "notizenKurz")}
+            uploadAction={uploadDealImages.bind(null, deal.id, "notizenKurz")} deleteAction={deleteDealImage}>
+            <Textarea name="notizenKurz" label="Aktueller Status / allgemeine Notizen" defaultValue={deal.notizenKurz} />
+          </DealImageField> : <Textarea name="notizenKurz" label="Aktueller Status / allgemeine Notizen" />}
         </div>
       </div>
 
